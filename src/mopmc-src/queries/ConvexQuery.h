@@ -54,6 +54,7 @@ namespace mopmc::queries {
 
     private:
         void constraintsToHalfspaces();
+        bool outerPointInHalfspaces();
         bool checkConstraintSatisfaction(const Vector<V> &point);
         bool hasConstraint{true};
         uint_fast64_t iter{};

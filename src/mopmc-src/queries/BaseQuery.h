@@ -57,25 +57,11 @@ namespace mopmc::queries {
             return vertexWeights;
         };
 
-
         mopmc::optimization::convex_functions::BaseConvexFunction<V> *fn;
         mopmc::optimization::optimizers::BaseOptimizer<V> *innerOptimizer;
         mopmc::optimization::optimizers::BaseOptimizer<V> *outerOptimizer;
         mopmc::value_iteration::BaseVIHandler<V> *VIhandler;
         mopmc::QueryData<V, I> queryData;
-
-        /*
-    protected:
-        void addNontrivialChoices(const std::vector<int> &scheduler){
-            uint64_t size = this->queryData.pluralRowGroupIndices.size();
-            std::vector<int> nontrivialChoices(size);
-            for (int64_t i = 0; i < size; ++i){
-                auto s = this->queryData.pluralRowGroupIndices[i];
-                nontrivialChoices[i] = scheduler[s];
-            }
-            this->queryData.collectionOfSchedulers.push_back(nontrivialChoices);
-        }
-         */
 
     };
 

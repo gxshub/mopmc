@@ -12,9 +12,9 @@
 namespace mopmc::optimization::optimizers {
 
     template<typename V>
-    bool HalfspacesIntersection<V>::findNonExteriorPoint(Vector<V> &point,
-                                                         const std::vector<Vector<V>> &BoundaryPoints,
-                                                         const std::vector<Vector<V>> &Directions) {
+    bool HalfspacesIntersection<V>::findAClosurePoint(Vector<V> &point,
+                                                      const std::vector<Vector<V>> &BoundaryPoints,
+                                                      const std::vector<Vector<V>> &Directions) {
 
         bool feasible(false);
 
@@ -90,66 +90,6 @@ namespace mopmc::optimization::optimizers {
             point = VectorMap<V>(solution_vars.data(), n_cols);
         }
         return feasible;
-    }
-
-    template<typename V>
-    bool HalfspacesIntersection<V>::verifyPointInHalfspaces(
-            const Vector<V>& point,
-            const std::vector<Vector<V>>& BoundaryPoints,
-            const std::vector<Vector<V>>& Directions,
-            V epsilon) { // Use a small epsilon for floating-point comparisons
-
-        // Basic sanity check: ensure sizes match
-        if (BoundaryPoints.size() != Directions.size()) {
-            std::cerr << "Error: BoundaryPoints and Directions vectors must have the same size." << std::endl;
-            return false;
-        }
-        if (point.size() == 0 || BoundaryPoints.empty() || BoundaryPoints[0].size() == 0) {
-            // If there are no halfspaces or the point/vectors are empty, it's trivially true or an error state.
-            // Adapt this based on your exact definition of "empty intersection" or "valid input".
-            return true; // No constraints means it's feasible within the whole space.
-        }
-        for (size_t i = 0; i < BoundaryPoints.size(); ++i) {
-            // Calculate w_i . x
-            V dot_wx = Directions[i].dot(point);
-            // Calculate w_i . r_i
-            V dot_wr = Directions[i].dot(BoundaryPoints[i]);
-            if (dot_wx > dot_wr + epsilon) {
-                std::cerr << "Verification failed for half-space " << i << ":" << std::endl;
-                mopmc::Printer<V>::printVector("  Direction ",  Directions[i]);
-                mopmc::Printer<V>::printVector("  Boundary Point ", BoundaryPoints[i]);
-                mopmc::Printer<V>::printVector("  Test Point  ", point);
-                std::cout << "  w.x = " << dot_wx << std::endl;
-                std::cout << "  w.r = " << dot_wr << std::endl;
-                std::cout << "  Violation: w.x (" << dot_wx << ") > w.r (" << dot_wr << ") + epsilon (" << epsilon << ")" << std::endl;
-                return false; // Point is *not* in this half-space, so it's not in the intersection.
-            }
-        }
-
-        return true; // All half-spaces satisfied
-    }
-
-    template<typename V>
-    bool HalfspacesIntersection<V>::checkNonExteriorPoint(Vector<V> &point,
-                                                     const std::vector<Vector<V>> &BoundaryPoints,
-                                                     const std::vector<Vector<V>> &Directions) {
-        const V roundingError = 1e-12;
-        bool nonExterior = true;
-        const uint64_t maxIter = Directions.size();
-        uint64_t i = 0;
-        while (i < maxIter) {
-            if (Directions[i].dot(point) > Directions[i].dot(BoundaryPoints[i]) + roundingError) {
-                nonExterior = false;
-                break;
-            }
-            ++i;
-        }
-        if (!nonExterior) {
-            std::cout << "[Check Non Exterior Point] Directions.size(): " << Directions.size()<<"\n";
-            std::cout << "[Check Non Exterior Point] exterior point - Directions[i].dot(point) - Directions[i].dot(BoundaryPoints[i]): "
-                      << Directions[i].dot(point) - Directions[i].dot(BoundaryPoints[i]) <<"\n";
-        }
-        return nonExterior;
     }
 
     template class HalfspacesIntersection<double>;

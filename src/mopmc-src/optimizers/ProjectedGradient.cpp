@@ -33,14 +33,17 @@ namespace mopmc::optimization::optimizers {
         Vector<V> xNew(point), xCurrent(dimension), xNewTmp(dimension);
         std::set<uint64_t> boundaryIndices, nonboundaryIndices;
         Vector<V> descentDirection(dimension);
+
         const uint64_t maxIter = 100;
         const V tol = 1e-12;
+        const V tol1 = 1e-30;
+
         uint64_t t = 0;
         while (t < maxIter) {
             xCurrent = xNew;
             Vector<V> slope = (-1.) * (this->fn->gradient(xCurrent));
             for (uint64_t i = 0; i < size; ++i) {
-                if (Directions[i].dot(slope) > 0 && Directions[i].dot(BoundaryPoints[i] - xCurrent) < 1e-30) {
+                if (Directions[i].dot(slope) > 0 && Directions[i].dot(BoundaryPoints[i] - xCurrent) < tol1) {
                     boundaryIndices.insert(i);
                 } else {
                     nonboundaryIndices.insert(i);
@@ -63,15 +66,16 @@ namespace mopmc::optimization::optimizers {
             for (uint64_t i = 0; i < size; ++i) {
                 const Vector<V> &w = Directions[i];
                 if (w.dot(descentDirection) > 0) {
-                    V lambda_x = w.dot(BoundaryPoints[i] - xCurrent) / (w.dot(descentDirection));
-                    if (lambda > lambda_x) {
-                        lambda = lambda_x;
+                    V lambda1 = w.dot(BoundaryPoints[i] - xCurrent) / (w.dot(descentDirection));
+                    if (lambda > lambda1) {
+                        lambda = lambda1;
                     }
                 }
             }
             xNewTmp = xCurrent + lambda * descentDirection;
             lambda = this->lineSearcher.findOptimalRelativeDistance(xCurrent, xNewTmp);
             xNew = (1. - lambda) * xCurrent + lambda * xNewTmp;
+            //xNew = this->lineSearcher.findOptimalValueBetween(xCurrent, xNewTmp);
             ++t;
             if ((xCurrent - xNew).template lpNorm<1>() < tol) {break;}
             //if (this->fn->value(xCurrent) - this->fn->value(xNew) < tol) { break; }

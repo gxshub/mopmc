@@ -11,6 +11,7 @@
 namespace mopmc::queries {
     template<typename V, typename I>
     void ConvexQuery<V, I>::query() {
+
         const uint64_t n_objs = this->queryData.objectiveCount;
         Vector<V> threshold = Eigen::Map<Vector<V>>(this->queryData.thresholds.data(), n_objs);
         Vector<V> vertex(n_objs), direction(n_objs), innerPointPrev(n_objs), outerPointPrev(n_objs);
@@ -25,14 +26,13 @@ namespace mopmc::queries {
             std::cout << "[Main loop] Iteration: " << iter << "\n";
 
             /* compute a new supporting hyperplane */
-            std::vector<V> direction_tmp(direction.data(), direction.data() + direction.size());
-            this->VIhandler->valueIteration(direction_tmp);
-            std::vector<V> vertex_tmp = this->VIhandler->getResults();
-            vertex = VectorMap<V>(vertex_tmp.data(), n_objs);
+            this->VIhandler->valueIteration(direction);
+            vertex = this->VIhandler->getEigenVecResults().head(n_objs);
 
             Vertices.push_back(vertex);
             BoundaryPoints.push_back(vertex);
             Directions.push_back(direction);
+
             /* collect optimal schedulers */
             this->queryData.collectionOfSchedulers.push_back(this->VIhandler->getScheduler());
 
@@ -48,19 +48,18 @@ namespace mopmc::queries {
                 continue;
             }
 
-            if (this->hasConstraint) {
-                if (!mopmc::optimization::optimizers::HalfspacesIntersection<V>::findNonExteriorPoint(
-                        outerPoint, BoundaryPoints, Directions)) {
-                    ++iter;
-                    std::cout << "[Main loop] exits as constraints are not satisfiable\n";
-                    break;
+            if (Vertices.size() == 1 || !outerPointInHalfspaces()) {
+                if (this->hasConstraint) {
+                    if (!mopmc::optimization::optimizers::HalfspacesIntersection<V>::findAClosurePoint(
+                            outerPoint, BoundaryPoints, Directions)) {
+                        ++iter;
+                        std::cout << "[Main loop] exits as constraints are not satisfiable\n";
+                        break;
+                    }
+                } else {
+                    outerPoint = innerPoint;
                 }
-            } else {
-                outerPoint = innerPoint;
             }
-
-            /* This part differs from the corresponding line of the algorithm
-             * in that the outer optimizer is called in every step. */
             this->outerOptimizer->minimize(outerPoint, BoundaryPoints, Directions);
 
             if (this->innerOptimizer->optimizeSeparationDirection(
@@ -73,7 +72,6 @@ namespace mopmc::queries {
             /* In the following termination condition, we compare the absolute difference between the inner/outer points
              * rather than the function value difference. */
             epsilonInnerOuterDiff = (innerPoint - outerPoint).template lpNorm<1>();
-            // epsilonInnerOuterDiff = this->fn->value(innerPoint) - this->fn->value(outerPoint);
             if (iter > 1 && epsilonInnerOuterDiff < toleranceInnerOuterDiff) {
                 ++iter;
                 std::cout << "[Main loop] exits due to small inner & outer value difference (<="
@@ -101,6 +99,7 @@ namespace mopmc::queries {
         this->VIhandler->exit();
     }
 
+    /* We use halfspaces to represent constraints. */
     template<typename V, typename I>
     void ConvexQuery<V, I>::constraintsToHalfspaces() {
         const uint64_t m = this->queryData.objectiveCount;
@@ -116,6 +115,21 @@ namespace mopmc::queries {
     }
 
     template<typename V, typename I>
+    bool ConvexQuery<V, I>::outerPointInHalfspaces(){
+        bool res = true;
+        const uint64_t m = BoundaryPoints.size();
+        for (uint_fast64_t i = 0; i < m; ++i) {
+            if (Directions[i].dot(BoundaryPoints[i]-outerPoint) < 0 ) {
+                res = false;
+                break;
+            }
+        }
+        std::cout << "[Main loop] outer point in new halfspaces\n";
+        return res;
+    }
+
+
+    template<typename V, typename I>
     bool ConvexQuery<V, I>::checkConstraintSatisfaction(const Vector<V> &point) {
         bool res = true;
         const V epsilon = 1e-8;
@@ -125,11 +139,13 @@ namespace mopmc::queries {
             if (this->queryData.isThresholdUpperBound[i]) {
                 if (point(i) > h(i) + epsilon) {
                     res = false;
+                    std::cout << "[[]]] " << point(i) - h(i) << "\n";
                     break;
                 }
             } else {
                 if (point(i) < h(i) - epsilon) {
                     res = false;
+                    std::cout << "[[]]] " << h(i) - point(i) << "\n";
                     break;
                 }
             }
