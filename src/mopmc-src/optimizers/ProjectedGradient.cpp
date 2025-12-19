@@ -38,7 +38,7 @@ namespace mopmc::optimization::optimizers {
         uint64_t t = 0;
         while (t < maxIter) {
             xCurrent = xNew;
-            Vector<V> slope = (-1.) * (this->fn->subgradient(xCurrent));
+            Vector<V> slope = (-1.) * (this->fn->gradient(xCurrent));
             for (uint64_t i = 0; i < size; ++i) {
                 if (Directions[i].dot(slope) > 0 && Directions[i].dot(BoundaryPoints[i] - xCurrent) < 1e-30) {
                     boundaryIndices.insert(i);
@@ -90,7 +90,7 @@ namespace mopmc::optimization::optimizers {
         uint64_t t = 0;
         Vector<V> xCurrent(point), xNewTmp, xNew;
         while (t < maxIter) {
-            Vector<V> slope = this->fn->subgradient(xCurrent) * (-1.);
+            Vector<V> slope = this->fn->gradient(xCurrent) * (-1.);
             xNewTmp = xCurrent + step * slope;
             const V lambda = this->lineSearcher.findOptimalRelativeDistance(xCurrent, xNewTmp);
             xNewTmp = (1. - lambda) * xCurrent + lambda * xNewTmp;

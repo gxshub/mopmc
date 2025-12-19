@@ -26,16 +26,13 @@ namespace mopmc::optimization::convex_functions {
         }
 
         virtual V value(const Vector<V> &x) = 0;
-        virtual Vector<V> subgradient(const Vector<V> &x) = 0;
-        Vector<V> gradient(const Vector<V> &x);
+        virtual Vector<V> gradient(const Vector<V> &x) = 0;
 
-        V value1(const std::vector<V> &x);
-        std::vector<V> subgradient1(const std::vector<V> &x);
-        std::vector<V> gradient1(const std::vector<V> &x);
+        V value(const std::vector<V> &x);
+        std::vector<V> gradient(const std::vector<V> &x);
 
         uint64_t dimension{};
         Vector<V> parameters{};
-        bool smooth{};
     };
 }// namespace mopmc::optimization::convex_functions
 

@@ -22,7 +22,7 @@ namespace mopmc::optimization::convex_functions {
         explicit MSE(const uint64_t &n);
         explicit MSE(const Vector<V> &c, const uint64_t &n);
         V value(const Vector<V> &x) override;
-        Vector<V> subgradient(const Vector<V> &x) override;
+        Vector<V> gradient(const Vector<V> &x) override;
 
     };
 
@@ -31,7 +31,7 @@ namespace mopmc::optimization::convex_functions {
     public:
         explicit RMSE(const Vector<V> &c, const uint64_t &n);
         V value(const Vector<V> &x) override;
-        Vector<V> subgradient(const Vector<V> &x) override;
+        Vector<V> gradient(const Vector<V> &x) override;
     };
 }// namespace mopmc::optimization::convex_functions
 

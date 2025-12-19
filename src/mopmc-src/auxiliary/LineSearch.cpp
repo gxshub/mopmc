@@ -81,7 +81,7 @@ namespace mopmc::optimization::optimizers {
     V LineSearcher<V>::dg(V lambda) {
         Vector<V> v1 = (static_cast<V>(1.) - lambda) * this->vLeft_ + lambda * this->vRight_;
         Vector<V> v2 = this->vRight_ - this->vLeft_;
-        return this->f_->subgradient(v1).dot(v2);
+        return this->f_->gradient(v1).dot(v2);
     }
 
     template class LineSearcher<double>;

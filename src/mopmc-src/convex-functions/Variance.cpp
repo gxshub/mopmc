@@ -8,7 +8,6 @@ namespace mopmc::optimization::convex_functions {
 
     template<typename V>
     Variance<V>::Variance(const uint64_t dim) : BaseConvexFunction<V>(dim){
-        this->smooth = true;
     }
 
     template<typename V>
@@ -22,7 +21,7 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
-    Vector<V> Variance<V>::subgradient(const Vector<V> &x) {
+    Vector<V> Variance<V>::gradient(const Vector<V> &x) {
         V e = x.mean();
         uint64_t d = x.size();
         Vector<V> y(x.size());
@@ -34,7 +33,6 @@ namespace mopmc::optimization::convex_functions {
 
     template<typename V>
     StandDeviation<V>::StandDeviation(uint64_t dim) : BaseConvexFunction<V>(dim) {
-        this->smooth = true;
     }
 
     template<typename V>
@@ -48,7 +46,7 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
-    Vector<V> StandDeviation<V>::subgradient(const Vector<V> &x) {
+    Vector<V> StandDeviation<V>::gradient(const Vector<V> &x) {
         V e = x.mean();
         uint64_t d = x.size();
         V g = static_cast<V>(0.);

@@ -38,7 +38,7 @@ namespace mopmc::optimization::optimizers {
         uint64_t t = 0;
         while (t < maxIter0) {
             xCurrent = xNew;
-            dXCurrent = this->fn->subgradient(xCurrent);
+            dXCurrent = this->fn->gradient(xCurrent);
             performSimplexGradientDescent(Vertices);
             if (this->fn->value(xCurrent) - this->fn->value(xNew) < 1e-12) {
                 break;

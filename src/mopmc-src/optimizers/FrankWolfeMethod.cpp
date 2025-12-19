@@ -19,7 +19,7 @@ namespace mopmc::optimization::optimizers {
         uint64_t t = 0;
         while (t < maxIter) {
             xCurrent = xNew;
-            dXCurrent = this->fn->subgradient(xCurrent);
+            dXCurrent = this->fn->gradient(xCurrent);
             if (checkExit(Vertices)) {
                 break;
             }
@@ -260,7 +260,7 @@ namespace mopmc::optimization::optimizers {
         uint64_t t = 0;
         while (t < maxIter) {
             xCurrent = xNew;
-            dXCurrent = this->fn->subgradient(xCurrent);
+            dXCurrent = this->fn->gradient(xCurrent);
             if (checkExit(Vertices)) {
                 break;
             }

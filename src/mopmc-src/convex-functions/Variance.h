@@ -21,7 +21,7 @@ namespace mopmc::optimization::convex_functions {
     public:
         explicit Variance(uint64_t dim);
         V value(const Vector<V> &x) override;
-        Vector<V> subgradient(const Vector<V> &x) override;
+        Vector<V> gradient(const Vector<V> &x) override;
     };
 
     template<typename V>
@@ -29,7 +29,7 @@ class StandDeviation : public BaseConvexFunction<V> {
     public:
         explicit StandDeviation(uint64_t dim);
         V value(const Vector<V> &x) override;
-        Vector<V> subgradient(const Vector<V> &x) override;
+        Vector<V> gradient(const Vector<V> &x) override;
     };
 }
 

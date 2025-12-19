@@ -17,7 +17,6 @@ namespace mopmc::optimization::auxiliary {
 
     template<typename V>
     Vector<V> LinearCombination<V>::gradient(Vector<V> &x) {
-        assert(this->fn->smooth == true);
         assert(!this->P.empty());
         assert(x.size() == this->P.size());
         uint64_t m = this->P[0].size();
