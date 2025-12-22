@@ -2,8 +2,7 @@ set(dir "${CMAKE_CURRENT_SOURCE_DIR}")
 
 list(
         APPEND Sources
-        "${dir}/ConvexQueryV2.cpp"
-        "${dir}/ConvexQueryV2.h"
+        "${dir}/QuadraticFromJson.h"
 )
 
 set(Sources "${Sources}" PARENT_SCOPE)

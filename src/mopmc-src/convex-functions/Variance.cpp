@@ -7,7 +7,8 @@
 namespace mopmc::optimization::convex_functions {
 
     template<typename V>
-    Variance<V>::Variance(const uint64_t dim) : BaseConvexFunction<V>(dim){
+    Variance<V>::Variance(const uint64_t dim) : BaseConvexFunction<V>(){
+        this->dimension  = dim;
     }
 
     template<typename V>
@@ -32,7 +33,8 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
-    StandDeviation<V>::StandDeviation(uint64_t dim) : BaseConvexFunction<V>(dim) {
+    StandDeviation<V>::StandDeviation(uint64_t dim) : BaseConvexFunction<V>() {
+        this->dimension  = dim;
     }
 
     template<typename V>

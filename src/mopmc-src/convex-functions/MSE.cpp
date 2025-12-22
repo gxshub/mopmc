@@ -7,11 +7,15 @@
 namespace mopmc::optimization::convex_functions {
 
     template<typename V>
-    MSE<V>::MSE(const Vector<V> &c, const uint64_t &n) : BaseConvexFunction<V>(c) {
+    MSE<V>::MSE(const Vector<V> &params, const uint64_t &dim) : BaseConvexFunction<V>() {
+        this->parameters = params;
+        this->dimension  = dim;
     }
 
     template<typename V>
-    MSE<V>::MSE(const uint64_t &n) : BaseConvexFunction<V>(n) {
+    MSE<V>::MSE(const uint64_t &dim) : BaseConvexFunction<V>() {
+        this->parameters = Vector<V>::Zero(dim);
+        this->dimension  = dim;
     }
 
     template<typename V>
@@ -33,7 +37,7 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
-    Vector<V> MSE<V>::gradientVector() {
+    Vector<V> MSE<V>::getGradientVector() {
         int n = this->dimension;
         Vector<V> gv(n);
         for (size_t i=0; i<n; ++i) {
@@ -43,14 +47,16 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
-    Matrix<V> MSE<V>::hessianMatrix() {
+    Matrix<V> MSE<V>::getHessianMatrix() {
         int n = this->dimension;
         Matrix<V> H = 2 * Matrix<V>::Identity(n, n);
         return H;
     }
 
     template<typename V>
-    RMSE<V>::RMSE(const Vector<V> &c, const uint64_t &n) : BaseConvexFunction<V>(c) {
+    RMSE<V>::RMSE(const Vector<V> &params, const uint64_t &dim) : BaseConvexFunction<V>() {
+        this->parameters = params;
+        this->dimension  = dim;
     }
 
     template<typename V>

@@ -7,7 +7,6 @@
 
 #include "QueryData.h"
 #include "ModelBuilder.h"
-#include "mopmc-src/_legacy/strom-wrappers/StormModelBuildingWrapper.h"
 #include <Eigen/Sparse>
 #include <storm/adapters/EigenAdapter.h>
 #include <storm/environment/Environment.h>
