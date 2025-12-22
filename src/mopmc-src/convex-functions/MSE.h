@@ -23,6 +23,8 @@ namespace mopmc::optimization::convex_functions {
         explicit MSE(const Vector<V> &c, const uint64_t &n);
         V value(const Vector<V> &x) override;
         Vector<V> gradient(const Vector<V> &x) override;
+        Vector<V> gradientVector() override;
+        Matrix<V> hessianMatrix() override;
 
     };
 

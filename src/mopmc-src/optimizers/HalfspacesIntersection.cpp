@@ -12,9 +12,9 @@
 namespace mopmc::optimization::optimizers {
 
     template<typename V>
-    bool HalfspacesIntersection<V>::findAClosurePoint(Vector<V> &point,
-                                                      const std::vector<Vector<V>> &BoundaryPoints,
-                                                      const std::vector<Vector<V>> &Directions) {
+    bool HalfspacesIntersection<V>::findPointInHalfspaces(Vector<V> &point,
+                                                          const std::vector<Vector<V>> &BoundaryPoints,
+                                                          const std::vector<Vector<V>> &Directions) {
 
         bool feasible(false);
 

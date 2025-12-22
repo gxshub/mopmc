@@ -11,6 +11,8 @@ list(
         "${dir}/MinimumNormPoint.h"
         "${dir}/MaximumMarginSeparationHyperplane.cpp"
         "${dir}/MaximumMarginSeparationHyperplane.h"
+        "${dir}/OSQPOptimizer.cpp"
+        "${dir}/OSQPOptimizer.h"
         "${dir}/ProjectedGradient.cpp"
         "${dir}/ProjectedGradient.h"
 )

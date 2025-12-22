@@ -8,7 +8,6 @@
 #include "convex-functions/Variance.h"
 #include "mopmc-src/solvers/CudaValueIteration.cuh"
 #include "mopmc-src/solvers/ValueIteration.h"
-#include "optimizers/FrankWolfeMethod.h"
 #include "optimizers/MinimumNormPoint.h"
 #include "optimizers/ProjectedGradient.h"
 #include "queries/AchievabilityQuery.h"
@@ -115,14 +114,13 @@ namespace mopmc {
                         break;
                     }
                 }
+                mopmc::optimization::optimizers::MinimumNormPoint<ValueType> innerOptimizer(&*fn);
                 mopmc::optimization::optimizers::ProjectedGradient<ValueType> outerOptimizer(&*fn);
                 if (options.CONSTRAINED_OPT == QueryOptions::CONSTRAINED) {
-                    mopmc::optimization::optimizers::MinimumNormPoint<ValueType> innerOptimizer(&*fn);
                     q1 = std::unique_ptr<mopmc::queries::BaseQuery<ValueType, int>>(
                             new mopmc::queries::ConvexQuery<ValueType, int>(data, &*fn, &innerOptimizer,
                                                                             &outerOptimizer, &*vIHandler));
                 } else {
-                    mopmc::optimization::optimizers::MinimumNormPoint<ValueType> innerOptimizer(&*fn);
                     q1 = std::unique_ptr<mopmc::queries::BaseQuery<ValueType, int>>(
                             new mopmc::queries::ConvexQuery<ValueType, int>(data, &*fn, &innerOptimizer,
                                                                             &outerOptimizer, &*vIHandler, false));
@@ -153,7 +151,7 @@ namespace mopmc {
         printf("Time for model checking: %.3f second(s), %.3f per iteration.\n", double(time3 - time2) / CLOCKS_PER_SEC,
                double(time3 - time2) / CLOCKS_PER_SEC / static_cast<double>(mainLoopCount));
         printf("Total time: %.3f second(s).\n", double(time3 - time0) / CLOCKS_PER_SEC);
-        printf("Main loop count: %ld", mainLoopCount);
+        printf("Main loop count: %ld\n", mainLoopCount);
         return true;
     }
 

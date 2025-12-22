@@ -33,6 +33,23 @@ namespace mopmc::optimization::convex_functions {
     }
 
     template<typename V>
+    Vector<V> MSE<V>::gradientVector() {
+        int n = this->dimension;
+        Vector<V> gv(n);
+        for (size_t i=0; i<n; ++i) {
+            gv(i) = V(-2 * this->parameters(i));
+        }
+        return gv;
+    }
+
+    template<typename V>
+    Matrix<V> MSE<V>::hessianMatrix() {
+        int n = this->dimension;
+        Matrix<V> H = 2 * Matrix<V>::Identity(n, n);
+        return H;
+    }
+
+    template<typename V>
     RMSE<V>::RMSE(const Vector<V> &c, const uint64_t &n) : BaseConvexFunction<V>(c) {
     }
 
@@ -47,13 +64,17 @@ namespace mopmc::optimization::convex_functions {
 
     template<typename V>
     Vector<V> RMSE<V>::gradient(const Vector<V> &x) {
-        //todo
-        V g = this->value(x);
-        Vector<V> y(x.size());
+        V currentVal = this->value(x);
+        if (currentVal < 1e-18) return Vector<V>::Zero(x.size());
+
+        Vector<V> grad(x.size());
         for (uint_fast64_t i = 0; i < x.size(); ++i) {
-            y(i) = 2 * (x(i) - this->parameters(i));
+            grad(i) = 2.0 * (x(i) - this->parameters(i));
         }
-        return y / this->dimension;
+        grad /= static_cast<V>(this->dimension);
+
+        // Chain Rule: (1 / (2 * sqrt(MSE))) * MSE_gradient
+        return grad / (2.0 * currentVal);
     }
 
     template class MSE<double>;

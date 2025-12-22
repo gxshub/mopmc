@@ -14,9 +14,10 @@ namespace mopmc::queries {
 
         const uint64_t n_objs = this->queryData.objectiveCount;
         Vector<V> threshold = Eigen::Map<Vector<V>>(this->queryData.thresholds.data(), n_objs);
-        Vector<V> vertex(n_objs), direction(n_objs), innerPointPrev(n_objs), outerPointPrev(n_objs);
+        Vector<V> vertex(n_objs), direction(n_objs);
+        Vector<V> innerPointPrev(n_objs), outerPointPrev(n_objs), outerPointPrevTmp(n_objs);
         const V toleranceInnerOuterDiff{1.e-18}, toleranceUpdateDiff{1.e-30};
-        const uint_fast64_t maxIter{200};
+        const uint_fast64_t maxIter{100}; //maximum interation in main loop
         V epsilonInnerOuterDiff, margin;
         this->VIhandler->initialize();
 
@@ -48,9 +49,9 @@ namespace mopmc::queries {
                 continue;
             }
 
-            if (Vertices.size() == 1 || !outerPointInHalfspaces()) {
+            if (Vertices.size() <= 2 || !outerPointInHalfspaces()) {
                 if (this->hasConstraint) {
-                    if (!mopmc::optimization::optimizers::HalfspacesIntersection<V>::findAClosurePoint(
+                    if (!mopmc::optimization::optimizers::HalfspacesIntersection<V>::findPointInHalfspaces(
                             outerPoint, BoundaryPoints, Directions)) {
                         ++iter;
                         std::cout << "[Main loop] exits as constraints are not satisfiable\n";
@@ -59,8 +60,9 @@ namespace mopmc::queries {
                 } else {
                     outerPoint = innerPoint;
                 }
+
+                this->outerOptimizer->minimize(outerPoint, BoundaryPoints, Directions);
             }
-            this->outerOptimizer->minimize(outerPoint, BoundaryPoints, Directions);
 
             if (this->innerOptimizer->optimizeSeparationDirection(
                     direction, innerPoint, margin, Vertices, outerPoint) != EXIT_SUCCESS) {
@@ -117,9 +119,10 @@ namespace mopmc::queries {
     template<typename V, typename I>
     bool ConvexQuery<V, I>::outerPointInHalfspaces(){
         bool res = true;
+        V eps = static_cast<V>(1e-8);
         const uint64_t m = BoundaryPoints.size();
         for (uint_fast64_t i = 0; i < m; ++i) {
-            if (Directions[i].dot(BoundaryPoints[i]-outerPoint) < 0 ) {
+            if (Directions[i].dot(BoundaryPoints[i]-outerPoint) < eps) {
                 res = false;
                 break;
             }

@@ -21,9 +21,9 @@ namespace mopmc::optimization::optimizers {
     template<typename V>
     class HalfspacesIntersection {
     public:
-        static bool findAClosurePoint(Vector<V> &point,
-                                      const std::vector<Vector<V>> &BoundaryPoints,
-                                      const std::vector<Vector<V>> &Directions);
+        static bool findPointInHalfspaces(Vector<V> &point,
+                                          const std::vector<Vector<V>> &BoundaryPoints,
+                                          const std::vector<Vector<V>> &Directions);
     };
 }// namespace mopmc::optimization::optimizers
 

@@ -15,73 +15,67 @@ namespace mopmc::optimization::optimizers {
     template<typename V>
     int FrankWolfeMethod<V>::minimize(Vector<V> &point, const std::vector<Vector<V>> &Vertices) {
         initialize(Vertices);
-        const uint64_t maxIter = 1e3;
+        const uint64_t maxIter = 1000;
+        const V gapTolerance = 1e-8;
         uint64_t t = 0;
+
         while (t < maxIter) {
             xCurrent = xNew;
             dXCurrent = this->fn->gradient(xCurrent);
-            if (checkExit(Vertices)) {
+
+            // Correctness: Use Duality Gap for reliable termination
+            V gap = computeFWGap(Vertices);
+            if (gap < gapTolerance) {
                 break;
             }
+
             switch (this->fwOption) {
-                case SIMPLEX_GD: {
+                case SIMPLEX_GD:
                     performSimplexGradientDescent(Vertices);
                     break;
-                }
-                case AWAY_STEP: {
+                case AWAY_STEP:
                     performForwardOrAwayStepDescent(Vertices);
                     break;
-                }
-                default: {
-                    throw std::runtime_error("Selected FW option not implemented in this version");
-                }
             }
+
+            // Performance: Maintain simplex integrity by re-normalising alpha
+            V alphaSum = alpha.sum();
+            if (std::abs(alphaSum - 1.0) > 1e-14) {
+                alpha /= alphaSum;
+            }
+
             ++t;
         }
-        std::cout << "[Inner optimization] FW stops at iteration: " << t << " (distance: " << this->fn->value(xNew) << ")\n";
         point = xNew;
         return 0;
     }
 
     template<typename V>
-    bool FrankWolfeMethod<V>::checkExit(const std::vector<Vector<V>> &Vertices) {
-        const V cosTolerance = std::cos(90.0001 / 180.0 * M_PI);
-        bool exit = false;
-        V cosMin = 1.;
-        for (int i = 0; i < size; ++i) {
-            const V cos = mopmc::optimization::auxiliary::Trigonometry<V>::cosine(Vertices[i] - xCurrent, dXCurrent, 0.);
-            if (cosMin > cos) {
-                cosMin = cos;
-            }
-        }
-        if (cosMin > cosTolerance) {
-            std::cout << "[Inner optimization] FW loop exits due to small cosine (" << cosMin << ")\n";
-            exit = true;
-        }
-        return exit;
+    int FrankWolfeMethod<V>::minimize(Vector<V> &point, const std::vector<Vector<V>> &Vertices, const Vector<V> &pivot) {
+        assert(pivot.size() == point.size());
+
+        // Resource Safety: Local instance avoids heap allocation/leaks
+        mopmc::optimization::convex_functions::MSE<V> tempFn(pivot, pivot.size());
+        auto* originalFn = this->fn;
+        this->fn = &tempFn;
+
+        int status = this->minimize(point, Vertices);
+
+        this->fn = originalFn; // Restore previous state
+        return status;
     }
 
     template<typename V>
-    void FrankWolfeMethod<V>::initialize(const std::vector<Vector<V>> &Vertices) {
-        if (Vertices.empty())
-            throw std::runtime_error("The set of vertices cannot be empty");
-        const auto sizePrv = size;
-        size = Vertices.size();
-        dimension = Vertices[0].size();
-        xCurrent.resize(dimension);
-        xNew.resize(dimension);
-        xNewTmp.resize(dimension);
-        alpha.conservativeResize(size);
-        for (uint64_t i = sizePrv; i < size; ++i) {
-            alpha(i) = static_cast<V>(0.);
+    V FrankWolfeMethod<V>::computeFWGap(const std::vector<Vector<V>> &Vertices) {
+        V minDot = std::numeric_limits<V>::max();
+        for (const auto& v : Vertices) {
+            V currentDot = dXCurrent.dot(v);
+            if (currentDot < minDot) {
+                minDot = currentDot;
+            }
         }
-        if (sizePrv == 0) {
-            alpha(0) = static_cast<V>(1.);
-            activeVertices.insert(0);
-        }
-        xNew = mopmc::optimization::auxiliary::LinearCombination<V>::combine(Vertices, alpha);
+        return dXCurrent.dot(xCurrent) - minDot;
     }
-
 
     template<typename V>
     void FrankWolfeMethod<V>::performSimplexGradientDescent(const std::vector<Vector<V>> &Vertices) {
@@ -109,6 +103,7 @@ namespace mopmc::optimization::optimizers {
         }
         if (offsetIndex == 0) {
             dAlpha.setZero();
+            xNew = xCurrent; //added
             return;
         }
         const V offset = dAlphaTmp.sum() / (size - numNullVertices);
@@ -179,9 +174,37 @@ namespace mopmc::optimization::optimizers {
     }
 
     template<typename V>
+    void FrankWolfeMethod<V>::checkAwayStep(const std::vector<Vector<V>> &Vertices, uint64_t &awyInd, Vector<V> &awyVec, V &awyEps) {
+        awyInd = 0;
+        V inc = std::numeric_limits<V>::min();
+        for (auto j: this->activeVertices) {
+            if (Vertices[j].dot(dXCurrent) > inc) {
+                inc = Vertices[j].dot(dXCurrent);
+                awyInd = j;
+            }
+        }
+        awyVec = xCurrent - Vertices[awyInd];
+        awyEps = static_cast<V>(-1.) * dXCurrent.dot(xCurrent - Vertices[awyInd]);
+    }
+
+    template<typename V>
+    void FrankWolfeMethod<V>::checkForwardStep(const std::vector<Vector<V>> &Vertices, uint64_t &fwdInd, Vector<V> &fwdVec, V &fwdEps) {
+        fwdInd = 0;
+        V dec = std::numeric_limits<V>::max();
+        for (uint_fast64_t i = 0; i < Vertices.size(); ++i) {
+            if (Vertices[i].dot(dXCurrent) < dec) {
+                dec = Vertices[i].dot(dXCurrent);
+                fwdInd = i;
+            }
+        }
+        fwdVec = (Vertices[fwdInd] - xCurrent);
+        fwdEps = static_cast<V>(-1.) * dXCurrent.dot(Vertices[fwdInd] - xCurrent);
+    }
+
+    template<typename V>
     void FrankWolfeMethod<V>::forwardOrAwayStepUpdate(uint64_t &fwdInd, Vector<V> &fwdVec,
-                                                             uint64_t &awyInd, Vector<V> &awyVec,
-                                                             V &gamma, V &gammaMax, bool &isFwd) {
+                                                        uint64_t &awyInd, Vector<V> &awyVec,
+                                                        V &gamma, V &gammaMax, bool &isFwd) {
         if (static_cast<V>(-1.) * dXCurrent.dot(fwdVec - awyVec) >= 0.) {
             isFwd = true;
             xNewTmp = xCurrent + fwdVec;
@@ -223,65 +246,24 @@ namespace mopmc::optimization::optimizers {
     }
 
     template<typename V>
-    void FrankWolfeMethod<V>::checkAwayStep(const std::vector<Vector<V>> &Vertices, uint64_t &awyInd, Vector<V> &awyVec, V &awyEps) {
-        awyInd = 0;
-        V inc = std::numeric_limits<V>::min();
-        for (auto j: this->activeVertices) {
-            if (Vertices[j].dot(dXCurrent) > inc) {
-                inc = Vertices[j].dot(dXCurrent);
-                awyInd = j;
-            }
+    void FrankWolfeMethod<V>::initialize(const std::vector<Vector<V>> &Vertices) {
+        if (Vertices.empty())
+            throw std::runtime_error("The set of vertices cannot be empty");
+        const auto sizePrv = size;
+        size = Vertices.size();
+        dimension = Vertices[0].size();
+        xCurrent.resize(dimension);
+        xNew.resize(dimension);
+        xNewTmp.resize(dimension);
+        alpha.conservativeResize(size);
+        for (uint64_t i = sizePrv; i < size; ++i) {
+            alpha(i) = static_cast<V>(0.);
         }
-        awyVec = xCurrent - Vertices[awyInd];
-        awyEps = static_cast<V>(-1.) * dXCurrent.dot(xCurrent - Vertices[awyInd]);
-    }
-
-    template<typename V>
-    void FrankWolfeMethod<V>::checkForwardStep(const std::vector<Vector<V>> &Vertices, uint64_t &fwdInd, Vector<V> &fwdVec, V &fwdEps) {
-        fwdInd = 0;
-        V dec = std::numeric_limits<V>::max();
-        for (uint_fast64_t i = 0; i < Vertices.size(); ++i) {
-            if (Vertices[i].dot(dXCurrent) < dec) {
-                dec = Vertices[i].dot(dXCurrent);
-                fwdInd = i;
-            }
+        if (sizePrv == 0) {
+            alpha(0) = static_cast<V>(1.);
+            activeVertices.insert(0);
         }
-        fwdVec = (Vertices[fwdInd] - xCurrent);
-        fwdEps = static_cast<V>(-1.) * dXCurrent.dot(Vertices[fwdInd] - xCurrent);
-    }
-
-    template<typename V>
-    int FrankWolfeMethod<V>::minimize(Vector<V> &point, const std::vector<Vector<V>> &Vertices, const Vector<V> &pivot) {
-        assert(pivot.size() == point.size());
-        //fwOption = AWAY_STEP;
-        this->fn = new mopmc::optimization::convex_functions::MSE<V>(pivot, pivot.size());
-        initialize(Vertices);
-        const uint64_t maxIter = 1e3;
-        uint64_t t = 0;
-        while (t < maxIter) {
-            xCurrent = xNew;
-            dXCurrent = this->fn->gradient(xCurrent);
-            if (checkExit(Vertices)) {
-                break;
-            }
-            switch (this->fwOption) {
-                case SIMPLEX_GD: {
-                    performSimplexGradientDescent(Vertices);
-                    break;
-                }
-                case AWAY_STEP: {
-                    performForwardOrAwayStepDescent(Vertices);
-                    break;
-                }
-                default: {
-                    throw std::runtime_error("Selected FW option not implemented in this version");
-                }
-            }
-            ++t;
-        }
-        std::cout << "[Inner optimization] FW stops at iteration: " << t << " (distance: " << this->fn->value(xNew) << ")\n";
-        point = xNew;
-        return 0;
+        xNew = mopmc::optimization::auxiliary::LinearCombination<V>::combine(Vertices, alpha);
     }
 
     template class FrankWolfeMethod<double>;

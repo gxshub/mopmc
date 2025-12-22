@@ -14,6 +14,8 @@ namespace mopmc::optimization::convex_functions {
     using Vector = Eigen::Matrix<V, Eigen::Dynamic, 1>;
     template<typename V>
     using VectorMap = Eigen::Map<Eigen::Matrix<V, Eigen::Dynamic, 1>>;
+    template<typename V>
+    using Matrix = Eigen::Matrix<V, Eigen::Dynamic, Eigen::Dynamic>;
 
     template<typename V>
     class BaseConvexFunction {
@@ -30,6 +32,16 @@ namespace mopmc::optimization::convex_functions {
 
         V value(const std::vector<V> &x);
         std::vector<V> gradient(const std::vector<V> &x);
+
+        virtual Vector<V> gradientVector() {
+            throw std::logic_error("method returning gradient vector not implemented");
+            // or return Vector<V>{};
+        }
+
+        virtual Matrix<V> hessianMatrix() {
+            throw std::logic_error("method returning hessian matrix not implemented");
+            // or return Matrix<V>{};
+        }
 
         uint64_t dimension{};
         Vector<V> parameters{};

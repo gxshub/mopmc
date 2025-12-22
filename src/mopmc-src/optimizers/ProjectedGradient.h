@@ -17,11 +17,6 @@
 namespace mopmc::optimization::optimizers {
 
     template<typename V>
-    using Vector = Eigen::Matrix<V, Eigen::Dynamic, 1>;
-    template<typename V>
-    using VectorMap = Eigen::Map<Eigen::Matrix<V, Eigen::Dynamic, 1>>;
-
-    template<typename V>
     class ProjectedGradient : public BaseOptimizer<V> {
     public:
         explicit ProjectedGradient() = default;
@@ -32,27 +27,9 @@ namespace mopmc::optimization::optimizers {
         int minimize(Vector<V> &point,
                      const std::vector<Vector<V>> &BoundaryPoints,
                      const std::vector<Vector<V>> &Directions) override;
-
-        bool checkNonExteriorPoint(Vector<V> &point,
-                                   const std::vector<Vector<V>> &BoundaryPoints,
-                                   const std::vector<Vector<V>> &Directions);
-
         mopmc::optimization::optimizers::LineSearcher<V> lineSearcher;
 
     private:
-        void interiorProjectionPhase(Vector<V> &point,
-                                     const std::vector<Vector<V>> &BoundaryPoints,
-                                     const std::vector<Vector<V>> &Directions);
-
-        void exteriorProjectionPhase(Vector<V> &point,
-                                     const std::vector<Vector<V>> &BoundaryPoints,
-                                     const std::vector<Vector<V>> &Directions);
-
-        Vector<V> dykstrasProjection(const Vector<V> &point,
-                                     const std::vector<Vector<V>> &BoundaryPoints,
-                                     const std::vector<Vector<V>> &Directions,
-                                     const std::set<uint64_t> &indices);
-
         Vector<V> dykstrasProjection(const Vector<V> &point,
                                      const std::vector<Vector<V>> &BoundaryPoints,
                                      const std::vector<Vector<V>> &Directions);
@@ -60,12 +37,6 @@ namespace mopmc::optimization::optimizers {
         Vector<V> halfspaceProjection(const Vector<V> &point,
                                       const Vector<V> &boundaryPoint,
                                       const Vector<V> &direction);
-
-        Vector<V> findProjectedDescentDirection(const Vector<V> &currentPoint,
-                                                const Vector<V> &slope,
-                                                const std::vector<Vector<V>> &BoundaryPoints,
-                                                const std::vector<Vector<V>> &Directions,
-                                                const std::set<uint64_t> &indices);
 
     };
 }// namespace mopmc::optimization::optimizers

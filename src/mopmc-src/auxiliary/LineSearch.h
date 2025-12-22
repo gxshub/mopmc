@@ -22,11 +22,14 @@ namespace mopmc::optimization::optimizers {
         explicit LineSearcher() = default;
         explicit LineSearcher(mopmc::optimization::convex_functions::BaseConvexFunction<V> *f_);
 
-        V findOptimalRelativeDistance(Vector<V> vLeft, Vector<V> vRight, V lambdaMax = static_cast<V>(1.));
+        V findOptimalRelativeDistance(const Vector<V>& vLeft,
+                                      const Vector<V>& vRight,
+                                      V lambdaMax = static_cast<V>(1.));
+        //V findOptimalRelativeDistance(Vector<V> vLeft, Vector<V> vRight, V lambdaMax = static_cast<V>(1.));
         Vector<V> findOptimalValueBetween(Vector<V> vLeft, Vector<V> vRight);
 
         mopmc::optimization::convex_functions::BaseConvexFunction<V> *f_;
-        Vector<V> vLeft_, vRight_;
+        Vector<V> vLeft_, vRight_, direction_;
 
     private:
         V g(V lambda);
