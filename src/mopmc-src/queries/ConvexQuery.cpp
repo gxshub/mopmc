@@ -3,10 +3,10 @@
 //
 
 #include "ConvexQuery.h"
-#include "mopmc-src/Printer.h"
+#include "mopmc-src/helper/Printer.h"
 #include "mopmc-src/optimizers/HalfspacesIntersection.h"
 #include "mopmc-src/auxiliary/VectorConversion.h"
-#include "mopmc-src/Printer.h"
+#include "mopmc-src/helper/Printer.h"
 
 namespace mopmc::queries {
     template<typename V, typename I>

@@ -7,17 +7,28 @@
 namespace mopmc::optimization::convex_functions {
 
     template<typename V>
-    Quadratic<V>::Quadratic(const Vector<V> &gradVec, const Matrix<V> &hessian) : BaseConvexFunction<V>() {
-        this->gradVector = gradVec;
-        this->hessian = hessian;
-        this->constant = static_cast<V>(0);
-    }
-
-    template<typename V>
     Quadratic<V>::Quadratic(const Vector<V> &gradVec, const Matrix<V> &hessian, V constant) : BaseConvexFunction<V>() {
+
+        if (hessian.rows() != hessian.cols()) {
+            throw std::logic_error("Hessian must be a square matrix.");
+        }
+        if (!hessian.isApprox(hessian.transpose())) {
+            throw std::logic_error("Hessian must be a symmetric matrix.");
+        }
+        Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(hessian);
+        bool isPositiveSemiDefinite = (solver.eigenvalues().array() >= 0).all();
+        if (!isPositiveSemiDefinite) {
+            throw std::logic_error("Hessian must be positive semi definite.");
+        }
+
+        if (hessian.rows() != gradVec.size()) {
+            throw std::logic_error("Hessian's dimension does not match gradient vector's size");
+        }
+
         this->gradVector = gradVec;
         this->hessian = hessian;
         this->constant = constant;
+        this->dimension = gradVec.size();
     }
 
     template<typename V>

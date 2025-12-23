@@ -6,6 +6,7 @@
 #include "Transformation.h"
 #include "convex-functions/MSE.h"
 #include "convex-functions/Variance.h"
+#include "helper/QuadraticFromJson.h"
 #include "mopmc-src/solvers/CudaValueIteration.cuh"
 #include "mopmc-src/solvers/ValueIteration.h"
 #include "optimizers/MinimumNormPoint.h"
@@ -35,9 +36,9 @@ namespace mopmc {
 
     bool run(std::string const &path_to_model,
              std::string const &property_string,
-             QueryOptions options,
+             const QueryOptions& options,
              std::string const &schedulerExportFolder,
-             bool withProcessing) {
+             bool withModelProcessing) {
         assert(typeid(ValueType) == typeid(double));
         assert(typeid(IndexType) == typeid(uint64_t));
 
@@ -49,7 +50,7 @@ namespace mopmc {
         QueryData<ValueType, int> data;
 
         time0 = clock();
-        if (withProcessing) {
+        if (withModelProcessing) {
             auto buildAndProcessResult = mopmc::ModelBuilder<ModelType>::buildAndProcess(path_to_model,
                                                                                          property_string,
                                                                                          env);
@@ -112,6 +113,12 @@ namespace mopmc {
                                 new mopmc::optimization::convex_functions::Variance<ValueType>(h.size()));
                         break;
                     }
+                    case QueryOptions::QUADRATIC:
+                        fn = mopmc::helper::createQuadraticFromJson<ValueType>(options.FunFileName);
+                        if (fn->dimension != data.objectiveCount) {
+                            throw std::logic_error("The JSON file function's dimension does not match the objective number.");
+                        }
+                        break;
                 }
                 mopmc::optimization::optimizers::MinimumNormPoint<ValueType> innerOptimizer(&*fn);
                 mopmc::optimization::optimizers::ProjectedGradient<ValueType> outerOptimizer(&*fn);
@@ -135,7 +142,7 @@ namespace mopmc {
 
         // schedulers export
         if (!schedulerExportFolder.empty()) {
-            if (withProcessing) {
+            if (withModelProcessing) {
                 std::cout << "! Schedulers export only implemented for query without model processing.\n";
             } else {
                 mopmc::exporter::writeSchedulerReturn(q1->queryData.collectionOfSchedulers,

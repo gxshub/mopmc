@@ -8,6 +8,9 @@ namespace mopmc::optimization::convex_functions {
 
     template<typename V>
     MSE<V>::MSE(const Vector<V> &params, const uint64_t &dim) : BaseConvexFunction<V>() {
+        if (params.size() != dim) {
+            throw std::logic_error("Number of parameters does not equal the dimension.");
+        }
         this->parameters = params;
         this->dimension  = dim;
     }
@@ -55,6 +58,9 @@ namespace mopmc::optimization::convex_functions {
 
     template<typename V>
     RMSE<V>::RMSE(const Vector<V> &params, const uint64_t &dim) : BaseConvexFunction<V>() {
+        if (params.size() != dim) {
+            throw std::logic_error("Number of parameters does not equal the dimension.");
+        }
         this->parameters = params;
         this->dimension  = dim;
     }

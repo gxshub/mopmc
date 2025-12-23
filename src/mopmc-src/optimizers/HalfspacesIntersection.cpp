@@ -3,7 +3,7 @@
 //
 
 #include "HalfspacesIntersection.h"
-#include "mopmc-src/Printer.h"
+#include "mopmc-src/helper/Printer.h"
 #include "lp_lib.h"
 #include <iostream>
 #include <vector>

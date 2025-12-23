@@ -1,9 +1,9 @@
-
 #include "mopmc-src/QueryOptions.h"
 #include "mopmc-src/Runner.h"
 #include "mopmc-src/Exporter.h"
 #include <boost/program_options.hpp>
 #include <iostream>
+#include <regex>
 
 namespace po = boost::program_options;
 using namespace std;
@@ -17,7 +17,7 @@ int main(int ac, char *av[]) {
                 ("prop,p", po::value<string>(), "multi-objective property")
                 ("export,e", po::value<string>(), "folder to export model")
                 ("query,q", po::value<string>(), "query type (convex or achievability)")
-                ("loss,l", po::value<string>()->default_value("mse"), "convex function (mse or var)")
+                ("loss,l", po::value<string>()->default_value("mse"), "convex function (mse, var, or JSON file)")
                 ("constrained,c", po::value<string>()->default_value("y"), "constrained optimization (y or n)")
                 ("value-iteration,v", po::value<string>()->default_value("gpu"), "value iteration method (gpu or standard)")
                 ("export-scheduler,x", po::value<string>(), "folder to export schedulers");
@@ -59,10 +59,14 @@ int main(int ac, char *av[]) {
         }
         if (vm.count("loss")) {
             const auto &s = vm["loss"].as<string>();
+            std::regex pattern(R"(.*\.json)");
             if (s == "mse") {
                 queryOptions.CONVEX_FUN = mopmc::QueryOptions::MSE;
             } else if (s == "var") {
                 queryOptions.CONVEX_FUN = mopmc::QueryOptions::VAR;
+            } else if (std::regex_match(s, pattern)) {
+                queryOptions.CONVEX_FUN = mopmc::QueryOptions::QUADRATIC;
+                queryOptions.FunFileName = s;
             } else {
                 cout << "unsupported convex function\n";
                 return 1;

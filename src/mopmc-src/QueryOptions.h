@@ -8,6 +8,7 @@
 #include "mopmc-src/convex-functions/BaseConvexFunction.h"
 #include "mopmc-src/optimizers/BaseOptimizer.h"
 #include "mopmc-src/solvers/BaseValueIteration.h"
+#include <string>
 
 namespace mopmc {
 
@@ -18,11 +19,13 @@ namespace mopmc {
         enum { ACHIEVABILITY,
                CONVEX } QUERY_TYPE;
         enum { MSE,
-               VAR } CONVEX_FUN;
+               VAR,
+               QUADRATIC } CONVEX_FUN;
         enum { CUDA_VI ,
                STANDARD_VI } VI;
         enum { CONSTRAINED,
                UNCONSTRAINED } CONSTRAINED_OPT;
+        std::string FunFileName;
     };
 }// namespace mopmc
 

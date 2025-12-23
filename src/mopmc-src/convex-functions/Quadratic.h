@@ -12,8 +12,7 @@ namespace mopmc::optimization::convex_functions {
     template<typename V>
     class Quadratic : public BaseConvexFunction<V> {
     public:
-        explicit Quadratic(const Vector<V> &gradVec, const Matrix<V> &hessian);
-        explicit Quadratic(const Vector<V> &gradVec, const Matrix<V> &hessian, V constant);
+        explicit Quadratic(const Vector<V> &gradVec, const Matrix<V> &hessian, V constant = static_cast<V>(0));
 
         V value(const Vector<V> &x) override;
         Vector<V> gradient(const Vector<V> &x) override;

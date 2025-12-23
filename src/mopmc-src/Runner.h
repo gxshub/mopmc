@@ -17,9 +17,9 @@ namespace mopmc {
 
     bool run(std::string const& path_to_model,
              std::string const& property_string,
-             QueryOptions options,
+             const QueryOptions& options,
              std::string const& schedulerExportFolder,
-             bool withProcessing = true);
+             bool withModelProcessing = true);
 
 }
 

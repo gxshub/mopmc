@@ -9,7 +9,6 @@ add_subdirectory(solvers)
 
 list(
         APPEND Sources
-        "${dir}/Printer.h"
         "${dir}/QueryData.h"
         "${dir}/QueryOptions.h"
         "${dir}/Runner.cpp"
