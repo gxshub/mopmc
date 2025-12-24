@@ -197,16 +197,28 @@ To run an achievability query in PRISM:
 $PRRIM_HOME/bin/storm examples/multiobj_scheduler05.nm examples/multiobj_scheduler05.pctl
 ```
 
-### About Model and Property Specification
-MOPMC accepts the standard PRISM model format for MDPs. For property specification,
-it accepts the PCTL/LTL-style multi-objective achievability properties,
-which are adopted by existing PMC tools such as Storm and PRISM.
-For convex queries, it interprets an achievability property in the following way:
-Suppose a property specification is given as
+### Model Lanuage, Property Specification, and Convex Function Specification
+By employing the C++ interface of Storm, MOPMC accepts the standard PRISM model format for MDPs, and the PCTL/LTL-style specification of multi-objective properties.
+For convex queries, MOPMC has two built in (convex) loss functions, mean squared error (MSE) and variance (VAR).
+Consider the following property specification:
 ```multi(R{"time"}<=14.0 [ F "tasks_complete" ], R{"energy"}<=1.25 [  F "tasks_complete" ])```
-for the MDP in `multiobj_scheduler05.nm`, and the loss function is MSE.
+for the MDP in `multiobj_scheduler05.nm`.
 Let $x_t$ and $x_e$ denote the total rewards for `"time"` and `"energy"`, respectively.
 The values $x_t$ and $x_e$ are subject to the computed scheduler for the MDP.
-A convex query returns $x_t$ and $x_e$ that minimise the objective $(x_t^2 + x_e^2)/2$ subject to $x_t\leq 14$ and $x_t\leq 1.25$.
+If the loss function is MSE, a convex query returns $x_t$ and $x_e$ that minimise the objective $(x_t^2 + x_e^2)/2$ subject to $x_t\leq 14$ and $x_t\leq 1.25$.
 If the loss function is the variance, then the objective is
 that minimise $((x_t - \overline{x})^2 + (x_e - \overline{x})^2)/2$ where $\overline{x}= (x_t+x_e)/2$.
+MOPMC also supports the specification of quadratic functions by providing the constant, gradient vector (linear term), and Hessian matrix (second-order term) in JSON; for example,
+```json
+{
+  "constant": 0.0,
+  "gradVector": [-4.0, -2.0, -2.0, -2.0],
+  "hessian": [
+    [4.0, 0.0, 0.0, 0.0],
+    [0.0, 2.0, 0.0, 0.0],
+    [0.0, 0.0, 2.0, 0.0],
+    [0.0, 0.0, 0.0, 2.0]
+  ]
+}
+```
+Use the option `-l <your_quad_fun_file_path.json>` to load the quadratic function.

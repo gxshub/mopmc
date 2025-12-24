@@ -56,6 +56,7 @@ namespace mopmc::queries {
         void constraintsToHalfspaces();
         bool outerPointInHalfspaces();
         bool checkConstraintSatisfaction(const Vector<V> &point);
+        V constraintDeviation(const Vector<V> &point);
         bool hasConstraint{true};
         uint_fast64_t iter{};
         Vector<V> innerPoint, outerPoint;

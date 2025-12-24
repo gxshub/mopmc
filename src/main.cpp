@@ -59,7 +59,7 @@ int main(int ac, char *av[]) {
         }
         if (vm.count("loss")) {
             const auto &s = vm["loss"].as<string>();
-            std::regex pattern(R"(.*\.json)");
+            std::regex pattern(R"(^.*\.json$)");
             if (s == "mse") {
                 queryOptions.CONVEX_FUN = mopmc::QueryOptions::MSE;
             } else if (s == "var") {

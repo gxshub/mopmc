@@ -12,49 +12,65 @@ namespace mopmc::optimization::optimizers {
 
     template<typename V>
     int ProjectedGradient<V>::minimize(Vector<V> &point,
-                                         const std::vector<Vector<V>> &BoundaryPoints,
-                                         const std::vector<Vector<V>> &Directions) {
+                                       const std::vector<Vector<V>> &BoundaryPoints,
+                                       const std::vector<Vector<V>> &Directions) {
         const uint64_t maxIter = 500;
         const V tol = 1e-9;
+        const V feasibilityTol = 1e-8; // Must match ConvexQuery check
 
-        // Backtracking parameters
-        const V alpha = 0.3; // Sufficient decrease parameter
         const V beta = 0.5;  // Step size reduction factor
 
         for (uint64_t t = 0; t < maxIter; ++t) {
             Vector<V> xCurrent = point;
             Vector<V> grad = this->fn->gradient(xCurrent);
 
-            // 1. Initial Step Size
             V stepSize = 1.0;
-            Vector<V> xProposed;
+            Vector<V> xProposed = xCurrent;
+            bool foundFeasibleStep = false;
 
-            // 2. Backtracking Line Search adapted for Projection
-            // We look for a step that satisfies the Armijo condition:
-            // f(proj(x - s*g)) <= f(x) - alpha/s * ||x - proj(x - s*g)||^2
+            // 1. Backtracking Line Search with Feasibility Guard
             while (stepSize > 1e-12) {
                 Vector<V> xG = xCurrent - stepSize * grad;
                 xProposed = dykstrasProjection(xG, BoundaryPoints, Directions);
 
-                V actualReduction = this->fn->value(xCurrent) - this->fn->value(xProposed);
-
-                // Standard condition for projected gradient convergence
-                if (actualReduction >= 0) {
-                    break;
+                // Ensure Dykstra actually landed inside ALL halfspaces
+                bool isProposedFeasible = true;
+                for (size_t i = 0; i < Directions.size(); ++i) {
+                    if (Directions[i].dot(xProposed - BoundaryPoints[i]) > feasibilityTol) {
+                        isProposedFeasible = false;
+                        break;
+                    }
                 }
+
+                if (isProposedFeasible) {
+                    V actualReduction = this->fn->value(xCurrent) - this->fn->value(xProposed);
+
+                    // If xCurrent was already infeasible, any feasible xProposed is an improvement
+                    if (actualReduction >= -1e-14) {
+                        foundFeasibleStep = true;
+                        break;
+                    }
+                }
+
                 stepSize *= beta;
             }
 
-            point = xProposed;
+            // 2. Update point only if we found a valid step
+            if (foundFeasibleStep) {
+                point = xProposed;
+            } else {
+                // We couldn't find a strictly feasible better point.
+                // We stay at the current point and stop the optimization.
+                std::cout << "[Projected Gradient] Warning: Could not find a feasible descent step. Stalling.\n";
+                return EXIT_SUCCESS;
+            }
 
-            // 3. Convergence Check (L-infinity norm of the step)
+            // 3. Convergence Check
             if ((point - xCurrent).template lpNorm<Eigen::Infinity>() < tol) {
-                //std::cout << "[Projected Gradient] Converged at iteration: " << t << "\n";
                 return EXIT_SUCCESS;
             }
         }
 
-        //std::cout << "[Projected Gradient] Reached max iterations.\n";
         return EXIT_SUCCESS;
     }
 
@@ -82,7 +98,7 @@ namespace mopmc::optimization::optimizers {
         // Residuals: one for each halfspace constraint
         std::vector<Vector<V>> Z(numConstraints, Vector<V>::Zero(dim));
 
-        const uint64_t maxIter = 100; // Usually converges very fast for halfspaces
+        const uint64_t maxIter = 500; // Usually converges very fast for halfspaces
         const V tolerance = 1e-12;
 
         for (uint64_t iter = 0; iter < maxIter; ++iter) {

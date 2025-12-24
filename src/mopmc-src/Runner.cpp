@@ -134,6 +134,7 @@ namespace mopmc {
                 break;
             }
         }
+
         q1->query();
         q1->printResult();
 

@@ -118,17 +118,15 @@ namespace mopmc::queries {
 
     template<typename V, typename I>
     bool ConvexQuery<V, I>::outerPointInHalfspaces(){
-        bool res = true;
         V eps = static_cast<V>(1e-8);
-        const uint64_t m = BoundaryPoints.size();
-        for (uint_fast64_t i = 0; i < m; ++i) {
-            if (Directions[i].dot(BoundaryPoints[i]-outerPoint) < eps) {
-                res = false;
-                break;
+        for (uint_fast64_t i = 0; i < BoundaryPoints.size(); ++i) {
+            if (Directions[i].dot(outerPoint - BoundaryPoints[i]) > eps) {
+                //std::cout << "[Main loop] VIOLATION FOUND at index " << i << "\n";
+                return false;
             }
         }
-        std::cout << "[Main loop] outer point in new halfspaces\n";
-        return res;
+        //std::cout << "[Main loop] Point is feasible\n";
+        return true;
     }
 
 
@@ -142,18 +140,37 @@ namespace mopmc::queries {
             if (this->queryData.isThresholdUpperBound[i]) {
                 if (point(i) > h(i) + epsilon) {
                     res = false;
-                    std::cout << "[[]]] " << point(i) - h(i) << "\n";
+                    //std::cout << "[[]]] " << point(i) - h(i) << "\n";
                     break;
                 }
             } else {
                 if (point(i) < h(i) - epsilon) {
                     res = false;
-                    std::cout << "[[]]] " << h(i) - point(i) << "\n";
+                    //std::cout << "[[]]] " << h(i) - point(i) << "\n";
                     break;
                 }
             }
         }
         return res;
+    }
+
+    template<typename V, typename I>
+    V ConvexQuery<V, I>::constraintDeviation(const Vector<V> &point){
+        V dev = static_cast<V>(0);
+        const uint64_t m = this->queryData.objectiveCount;
+        Vector<V> h = VectorMap<V>(this->queryData.thresholds.data(), m);
+        for (uint_fast64_t i = 0; i < m; ++i) {
+            if (this->queryData.isThresholdUpperBound[i]) {
+                if (point(i) > h(i)) {
+                    dev += point(i) - h(i);
+                }
+            } else {
+                if (point(i) < h(i)) {
+                    dev += h(i) - point(i);
+                }
+            }
+        }
+        return dev;
     }
 
     template<typename V, typename I>
@@ -164,14 +181,12 @@ namespace mopmc::queries {
         mopmc::Printer<V>::printVector("Estimated optimal inner point", this->getInnerOptimalPoint());
         mopmc::Printer<V>::printVector("Estimated optimal outer point", this->getOuterOptimalPoint());
         std::cout << "Approximate distance (at inner point): " << this->getInnerOptimalValue()
-                  << "\nApproximate distance (at outer point): " << this->getOuterOptimalValue() << "\n";
+                  << "\nApproximate distance (at outer point): " << this->getOuterOptimalValue();
         if (this->hasConstraint) {
-            bool b1 = checkConstraintSatisfaction(innerPoint);
-            bool b2 = checkConstraintSatisfaction(outerPoint);
-            std::cout << "\nInner point satisfying constraints? " << std::boolalpha << b1
-                      << "\nOuter point satisfying constraints? " << std::boolalpha << b2 << "\n";
+            std::cout << "\nConstraint deviation (inner point): " << constraintDeviation(innerPoint)
+                      << "\nConstraint deviation (outer point)? " << constraintDeviation(outerPoint);
         }
-        std::cout << "----------------------------------------------\n";
+        std::cout << "\n----------------------------------------------\n";
     }
 
     template
